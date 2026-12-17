@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kisan Sahayak — AI Farmer Distress Prediction & Voice Support</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">KS</div>
+      <div>
+        <h1>Kisan Sahayak AI</h1>
+        <p class="subtitle">Farmer Distress Prediction, Crop Price Forecasting &amp; Voice Call Support</p>
+      </div>
+    </div>
+    <div class="topbar-controls">
+      <label class="lang-picker">
+        <span>Language / भाषा</span>
+        <select id="global-language"></select>
+      </label>
+      <button id="btn-quick-call-modal" class="btn btn-danger">
+        📞 Call Active Farmer
+      </button>
+    </div>
+  </header>
+
+  <section class="kpi-strip" id="kpi-strip">
+    <div class="kpi-card">
+      <span class="kpi-label">Surveyed Farmers</span>
+      <strong class="kpi-value" id="kpi-total">--</strong>
+      <span class="kpi-sub">Multi-district dataset</span>
+    </div>
+    <div class="kpi-card alert-high">
+      <span class="kpi-label">High &amp; Critical Distress</span>
+      <strong class="kpi-value" id="kpi-high-crit">--</strong>
+      <span class="kpi-sub" id="kpi-crit-sub">-- critical priority</span>
+    </div>
+    <div class="kpi-card alert-warn">
+      <span class="kpi-label">Uninsured High-Risk</span>
+      <strong class="kpi-value" id="kpi-uninsured">--</strong>
+      <span class="kpi-sub">Missing PMFBY cover</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Avg Crop Damage</span>
+      <strong class="kpi-value" id="kpi-damage">--%</strong>
+      <span class="kpi-sub" id="kpi-avg-score">Avg score: --</span>
+    </div>
+    <div class="kpi-card accent-green">
+      <span class="kpi-label">ML Model Accuracy</span>
+      <strong class="kpi-value" id="kpi-ml-acc">--%</strong>
+      <span class="kpi-sub" id="kpi-price-r2">Price R²: --</span>
+    </div>
+  </section>
+
+  <main class="workspace">
+    <section class="main-panel">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="monitor">Distress Monitor</button>
+        <button class="tab" data-tab="assess">Predict New Farmer</button>
+        <button class="tab" data-tab="prices">Crop Price Forecast</button>
+        <button class="tab" data-tab="phone">Phone Call &amp; IVR</button>
+        <button class="tab" data-tab="schemes">Schemes &amp; Helplines</button>
+      </nav>
+
+      <!-- TAB 1: DISTRESS MONITOR -->
+      <div class="tab-content active" id="tab-monitor">
+        <div class="toolbar">
+          <input type="text" id="filter-search" placeholder="Search farmer name, ID, or district..." />
+          <select id="filter-level">
+            <option value="All">All Distress Levels</option>
+            <option value="Critical">Critical</option>
+            <option value="High">High</option>
+            <option value="Moderate">Moderate</option>
+            <option value="Low">Low</option>
+          </select>
+          <select id="filter-state">
+            <option value="All">All States</option>
+          </select>
+          <select id="filter-crop">
+            <option value="All">All Crops</option>
+          </select>
+        </div>
+
+        <div class="split-grid">
+          <div class="card list-card">
+            <h3>Farmers Prioritized by Distress Risk</h3>
+            <div class="table-wrap">
+              <table class="farmer-table">
+                <thead>
+                  <tr>
+                    <th>Farmer</th>
+                    <th>District / Crop</th>
+                    <th>Damage</th>
+                    <th>Score</th>
+                    <th>Risk</th>
+                  </tr>
+                </thead>
+                <tbody id="farmer-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card detail-card" id="farmer-detail-card">
+            <div class="detail-header">
+              <div>
+                <h3 id="det-name">Select a farmer</h3>
+                <p class="muted" id="det-meta">--</p>
+              </div>
+              <div class="score-pill" id="det-score-pill">--</div>
+            </div>
+
+            <div class="mini-stats" id="det-mini-stats"></div>
+
+            <h4>Top AI Distress Drivers</h4>
+            <ul class="drivers-list" id="det-drivers"></ul>
+
+            <h4>Recommended Urgent Actions &amp; Schemes</h4>
+            <div id="det-actions"></div>
+
+            <div class="detail-footer">
+              <button class="btn btn-primary" id="btn-call-selected">📞 Trigger Advisory Phone Call</button>
+              <button class="btn btn-secondary" id="btn-ask-about-farmer">🎙️ Discuss in Voice Chat</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card district-card">
+          <h3>District Climate &amp; Distress Overview</h3>
+          <div class="table-wrap">
+            <table class="farmer-table">
+              <thead>
+                <tr>
+                  <th>District (State)</th>
+                  <th>Rainfall Dev.</th>
+                  <th>Dry Spell</th>
+                  <th>Soil Moisture</th>
+                  <th>Avg Crop Damage</th>
+                  <th>High/Critical Farmers</th>
+                  <th>Avg Distress</th>
+                </tr>
+              </thead>
+              <tbody id="district-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: PREDICT NEW FARMER -->
+      <div class="tab-content" id="tab-assess">
+        <div class="split-grid">
+          <form class="card form-card" id="custom-assess-form">
+            <h3>AI Distress Prediction Survey</h3>
+            <p class="muted">Enter farmer economic, climate, and crop details to predict distress risk and match schemes.</p>
+            <div class="form-grid">
+              <label>Farmer Name <input type="text" name="name" value="Ramesh Patil" required /></label>
+              <label>Phone Number <input type="text" name="phone" value="+919876543210" required /></label>
+              <label>State
+                <select name="state" id="form-state"></select>
+              </label>
+              <label>District
+                <select name="district" id="form-district"></select>
+              </label>
+              <label>Primary Crop
+                <select name="primary_crop" id="form-crop"></select>
+              </label>
+              <label>Farm Size (Acres) <input type="number" step="0.1" name="farm_size_acres" value="2.5" /></label>
+              <label>Crop Damage (%) <input type="number" step="1" min="0" max="100" name="crop_damage_pct" value="48" /></label>
+              <label>Rainfall Deviation (%) <input type="number" step="1" min="-80" max="80" name="rainfall_deviation_pct" value="-32" /></label>
+              <label>Dry Spell Days <input type="number" min="0" max="60" name="dry_spell_days" value="24" /></label>
+              <label>Soil Moisture (%) <input type="number" min="0" max="100" name="soil_moisture_pct" value="26" /></label>
+              <label>Annual Income (₹) <input type="number" step="1000" name="annual_income_inr" value="65000" /></label>
+              <label>Total Debt (₹) <input type="number" step="1000" name="debt_inr" value="240000" /></label>
+              <label>Loan Overdue (Months) <input type="number" min="0" max="60" name="loan_overdue_months" value="6" /></label>
+              <label>Scheme Awareness (0-100) <input type="number" min="0" max="100" name="scheme_awareness_score" value="25" /></label>
+              <label>Irrigation Access
+                <select name="irrigation_access">
+                  <option value="0">No (Rainfed)</option>
+                  <option value="1">Yes (Irrigated)</option>
+                </select>
+              </label>
+              <label>PMFBY Crop Insurance
+                <select name="has_pmfby_insurance">
+                  <option value="0">Not Enrolled</option>
+                  <option value="1">Enrolled</option>
+                </select>
+              </label>
+              <label>Kisan Credit Card (KCC)
+                <select name="has_kcc">
+                  <option value="0">No KCC</option>
+                  <option value="1">Has KCC</option>
+                </select>
+              </label>
+              <label>Price vs MSP Gap (%) <input type="number" step="1" name="price_gap_pct" value="-14" /></label>
+            </div>
+            <button type="submit" class="btn btn-primary full-width">Run AI Distress Prediction &amp; Support Plan</button>
+          </form>
+
+          <div class="card" id="custom-assess-result">
+            <h3>Prediction Output</h3>
+            <p class="muted">Submit the survey form to see ML risk score, drivers, matched government schemes, and phone call triggers.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: CROP PRICE FORECAST -->
+      <div class="tab-content" id="tab-prices">
+        <div class="card">
+          <div class="toolbar">
+            <label>State <select id="price-state"></select></label>
+            <label>Crop <select id="price-crop"></select></label>
+            <button id="btn-run-price" class="btn btn-primary">Predict 3-Month Mandi Price</button>
+          </div>
+          <div class="price-summary" id="price-summary"></div>
+          <div class="chart-box">
+            <canvas id="price-chart" width="760" height="280"></canvas>
+          </div>
+          <div id="price-advice-box" class="advice-banner"></div>
+        </div>
+      </div>
+
+      <!-- TAB 4: PHONE CALL & IVR -->
+      <div class="tab-content" id="tab-phone">
+        <div class="split-grid">
+          <div class="card">
+            <h3>Outbound Automated Phone Call</h3>
+            <div class="twilio-banner" id="twilio-status-banner">Checking telephony status...</div>
+            <div class="form-grid single-col">
+              <label>Select Farmer Profile
+                <select id="call-farmer-select"></select>
+              </label>
+              <label>Destination Phone Number (with country code)
+                <input type="text" id="call-phone-input" value="+919876543210" />
+              </label>
+              <label>Call Language
+                <select id="call-lang-select"></select>
+              </label>
+              <label class="checkbox-row">
+                <input type="checkbox" id="call-prefer-twilio" checked />
+                <span>Use real Twilio PSTN call if configured (auto-falls back to Interactive Call Simulator)</span>
+              </label>
+            </div>
+            <button id="btn-place-call" class="btn btn-danger full-width">📞 Place Outbound Voice Call Now</button>
+          </div>
+
+          <div class="card phone-simulator" id="phone-simulator">
+            <div class="phone-screen">
+              <div class="phone-status-bar">
+                <span id="sim-call-state">Idle — Ready to Call</span>
+                <span id="sim-call-mode">IVR</span>
+              </div>
+              <div class="sim-transcript" id="sim-transcript">
+                Place a call to hear the personalized farmer distress greeting and test interactive keypad/voice responses.
+              </div>
+            </div>
+            <div class="keypad">
+              <button class="key-btn" data-digit="1">1 <span>Damage/PMFBY</span></button>
+              <button class="key-btn" data-digit="2">2 <span>Crop Price</span></button>
+              <button class="key-btn" data-digit="3">3 <span>Loans/Schemes</span></button>
+              <button class="key-btn" data-digit="4">4 <span>Climate</span></button>
+              <button class="key-btn key-emergency" data-digit="9">9 <span>Helpline 14416</span></button>
+              <button class="key-btn" data-digit="0">0 <span>Repeat Menu</span></button>
+            </div>
+            <div class="sim-voice-row">
+              <button id="btn-sim-speak" class="btn btn-secondary" disabled>🎙️ Speak on Call (Mic)</button>
+              <button id="btn-sim-replay" class="btn btn-secondary" disabled>🔊 Replay Audio</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row-between">
+            <h3>Recent Outbound Call Logs</h3>
+            <button id="btn-refresh-logs" class="btn btn-secondary btn-sm">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table class="farmer-table">
+              <thead>
+                <tr>
+                  <th>Call ID</th>
+                  <th>Farmer</th>
+                  <th>Phone</th>
+                  <th>Distress</th>
+                  <th>Mode</th>
+                  <th>Status</th>
+                  <th>Last Action</th>
+                </tr>
+              </thead>
+              <tbody id="call-logs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: SCHEMES & HELPLINES -->
+      <div class="tab-content" id="tab-schemes">
+        <div class="card">
+          <h3>Emergency &amp; Advisory Farmer Helplines</h3>
+          <div class="cards-grid" id="helplines-grid"></div>
+        </div>
+        <div class="card">
+          <h3>Government Schemes &amp; Subsidies</h3>
+          <div class="cards-grid" id="schemes-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR: VOICE-ASSIST CHATBOT -->
+    <aside class="chatbot-panel">
+      <div class="chat-header">
+        <div>
+          <h3>🎙️ Kisan Voice Assistant</h3>
+          <span class="muted" id="chat-farmer-context">Context: Loading...</span>
+        </div>
+        <label class="voice-toggle">
+          <input type="checkbox" id="auto-speak-toggle" checked />
+          <span>Speak</span>
+        </label>
+      </div>
+
+      <div class="chat-messages" id="chat-messages"></div>
+
+      <div class="quick-chips" id="quick-chips"></div>
+
+      <div class="chat-input-bar">
+        <button id="btn-mic" class="btn-mic" title="Speak your question">🎙️</button>
+        <input type="text" id="chat-input" placeholder="Ask in your language or tap mic..." />
+        <button id="btn-send-chat" class="btn btn-primary">Send</button>
+      </div>
+    </aside>
+  </main>
+
+  <audio id="tts-audio-player" hidden></audio>
+  <script src="/static/app.js"></script>
+</body>
+</html>
