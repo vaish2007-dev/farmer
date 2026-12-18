@@ -14,7 +14,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-from app.data_generator import CROPS, DATA_DIR, generate_datasets
+from data_generator import CROPS, DATA_DIR, generate_datasets
 
 MODEL_DIR = Path(__file__).resolve().parent.parent / "models"
 
