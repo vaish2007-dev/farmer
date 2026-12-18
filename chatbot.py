@@ -8,13 +8,13 @@ from typing import Any
 
 from deep_translator import GoogleTranslator
 
-from app.knowledge_base import (
+from knowledge_base import (
     GOVERNMENT_SCHEMES,
     HELPLINES,
     SUPPORTED_LANGUAGES,
     build_support_recommendations,
 )
-from app.ml_models import predictor
+from ml_models import predictor
 
 try:
     from openai import OpenAI
