@@ -15,16 +15,16 @@ from fastapi.staticfiles import StaticFiles
 from gtts import gTTS
 from pydantic import BaseModel, Field
 
-from app.chatbot import chatbot
-from app.data_generator import CROPS, REGIONS
-from app.knowledge_base import (
+from chatbot import chatbot
+from data_generator import CROPS, REGIONS
+from knowledge_base import (
     GOVERNMENT_SCHEMES,
     HELPLINES,
     SUPPORTED_LANGUAGES,
     build_support_recommendations,
 )
-from app.ml_models import predictor
-from app.telephony import (
+from ml_models import predictor
+from telephony import (
     get_twilio_status,
     init_db,
     initiate_outbound_call,
