@@ -13,9 +13,9 @@ import uuid
 from twilio.rest import Client as TwilioClient
 from twilio.twiml.voice_response import Gather, VoiceResponse
 
-from app.chatbot import chatbot, safe_translate
-from app.knowledge_base import SUPPORTED_LANGUAGES
-from app.ml_models import predictor
+from chatbot import chatbot, safe_translate
+from knowledge_base import SUPPORTED_LANGUAGES
+from ml_models import predictor
 
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "farmer_support.db"
 
